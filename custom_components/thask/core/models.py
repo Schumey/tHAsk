@@ -30,17 +30,35 @@ class Recurrence:
     Weekly recurrences of a day can name several weekdays (0 = Monday): "every Wednesday and Saturday",
     with an interval "every other week on Monday and Thursday". The unit "custom" repeats in the next
     period its rule finds ("every X block"); `interval` is then ignored.
+
+    A weekly recurrence of a week ("week 46") can be due `times` times in it: the task stays due in that week
+    until it was completed `times` times (`done` counts them), then the next week starts over.
     """
 
     unit: Granularity
     interval: int = 1
     weekdays: tuple[int, ...] = ()
+    times: int = 1
+    done: int = 0
 
     def __post_init__(self) -> None:
         self.weekdays = tuple(sorted({int(day) for day in self.weekdays if 0 <= int(day) <= 6}))
+        self.times = max(1, int(self.times))
+        self.done = max(0, int(self.done))
 
-    def next_period(self, period: Period, today: date, resolve: CustomResolver | None = None) -> Period:
-        """The next period after `period` that has not already ended before today."""
+    def repeats_in_period(self, period: Period) -> bool:
+        """Whether completing the task once more leaves it due in the same period (more `times` to go)."""
+        return self.unit is Granularity.WEEK and period.granularity is Granularity.WEEK and self.done + 1 < self.times
+
+    def next_period(
+        self, period: Period, today: date, resolve: CustomResolver | None = None, advance: bool = False
+    ) -> Period:
+        """The next period after `period` that has not already ended before today.
+
+        A week with `times` left stays the same period, unless `advance` asks for the one after it.
+        """
+        if not advance and self.repeats_in_period(period) and period.end >= today:
+            return period
         if self.unit is Granularity.CUSTOM:
             if period.rule and resolve and (found := resolve(period.rule, period.start, today)):
                 return found
@@ -70,19 +88,24 @@ class Recurrence:
         return next(today + timedelta(days=offset) for offset in range(7) if (today.weekday() + offset) % 7 in self.weekdays)
 
     def copy(self) -> Recurrence:
-        return Recurrence(self.unit, self.interval, self.weekdays)
+        return Recurrence(self.unit, self.interval, self.weekdays, self.times, self.done)
 
     def as_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {"unit": self.unit.value, "interval": self.interval}
         if self.weekdays:
             data["weekdays"] = list(self.weekdays)
+        if self.times > 1:
+            data["times"] = self.times
+            data["done"] = self.done
         return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Recurrence:
         unit = Granularity(data["unit"])
         weekdays = tuple(data.get("weekdays") or ()) if unit is Granularity.WEEK else ()
-        return cls(unit, int(data.get("interval", 1)), weekdays)
+        weekly = unit is Granularity.WEEK
+        return cls(unit, int(data.get("interval", 1)), weekdays, int(data.get("times", 1)) if weekly else 1,
+                   int(data.get("done", 0)) if weekly else 0)
 
 
 @dataclass(slots=True)
@@ -356,6 +379,8 @@ class Task:
             due = following
         task = self.occurrence_at(due)
         task.recurrence = self.recurrence.copy()
+        # Still the same week: one more completed. A new period starts counting again.
+        task.recurrence.done = self.recurrence.done + 1 if due.start == self.due.start else 0
         task.skipped = [day for day in self.skipped if day > due.start.isoformat()]
         if self.reminder:
             offset = due.start - self.due.start
@@ -369,7 +394,7 @@ class Task:
         result: list[Period] = []
         period = self.due
         while len(result) < count:
-            following = self.recurrence.next_period(period, today, resolve)
+            following = self.recurrence.next_period(period, today, resolve, advance=True)
             if following.start <= period.start:
                 break
             result.append(following)

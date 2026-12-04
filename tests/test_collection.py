@@ -82,6 +82,36 @@ def test_every_other_week_on_weekdays(collection, list_id):
     assert next_due(collection, task).due == Period.day(date(2026, 11, 16))
 
 
+def test_weekly_task_due_several_times_a_week(collection, list_id):
+    # TODAY is Tuesday of week 45: three times a week.
+    task = collection.create_task(
+        list_id, "Sport", due=Period.iso_week(2026, 45).as_dict(), recurrence={"unit": "week", "times": 3}
+    )
+    second = next_due(collection, task)
+    assert second.due == Period.iso_week(2026, 45) and second.recurrence.done == 1
+    third = next_due(collection, second)
+    assert third.due == Period.iso_week(2026, 45) and third.recurrence.done == 2
+    fourth = next_due(collection, third)
+    # Three done: the next week starts over.
+    assert fourth.due == Period.iso_week(2026, 46) and fourth.recurrence.done == 0
+    assert fourth.recurrence.as_dict() == {"unit": "week", "interval": 1, "times": 3, "done": 0}
+
+
+def test_times_a_week_skips_a_week_that_is_over(collection, list_id):
+    task = collection.create_task(
+        list_id, "Sport", due=Period.iso_week(2026, 44).as_dict(), recurrence={"unit": "week", "times": 3}
+    )
+    # Week 44 ended before TODAY: no point in staying there.
+    assert next_due(collection, task).due == Period.iso_week(2026, 45)
+
+
+def test_times_only_for_weekly_recurrences():
+    from core.models import Recurrence
+
+    assert Recurrence.from_dict({"unit": "month", "times": 3, "done": 1}).times == 1
+    assert "times" not in Recurrence.from_dict({"unit": "week"}).as_dict()
+
+
 def test_weekdays_only_for_weekly_recurrences():
     task = Task(id="1", list_id="l", title="t")
     task.apply({"recurrence": {"unit": "month", "weekdays": [1, 2]}})

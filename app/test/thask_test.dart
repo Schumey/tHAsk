@@ -60,6 +60,11 @@ void main() {
       expect(everyOther.nextPeriod(day(11, 2), DateTime(2026, 11, 2)), day(11, 5));
       expect(everyOther.nextPeriod(day(11, 5), DateTime(2026, 11, 2)), day(11, 16));
       // Monatlich am 31.: im Februar der 28., danach bleibt es beim 28.
+      // Dreimal pro Woche: bleibt in der Woche, bis alle erledigt sind.
+      final kw45 = Period(Granularity.week, DateTime(2026, 11, 2));
+      expect(const Recurrence(Granularity.week, 1, [], 3, 0).nextPeriod(kw45, today), kw45);
+      expect(const Recurrence(Granularity.week, 1, [], 3, 2).nextPeriod(kw45, today), Period(Granularity.week, DateTime(2026, 11, 9)));
+
       const monthly = Recurrence(Granularity.month, 1);
       final feb = monthly.nextPeriod(Period.day(DateTime(2026, 1, 31)), DateTime(2026, 1, 1));
       expect(feb, Period.day(DateTime(2026, 2, 28)));

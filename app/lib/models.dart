@@ -211,7 +211,7 @@ String isoDate(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class Recurrence {
-  const Recurrence(this.unit, this.interval, [this.weekdays = const []]);
+  const Recurrence(this.unit, this.interval, [this.weekdays = const [], this.times = 1, this.done = 0]);
 
   final Granularity unit;
   final int interval;
@@ -220,6 +220,13 @@ class Recurrence {
   /// Leer heißt: am Wochentag des Fälligkeitstags.
   final List<int> weekdays;
 
+  /// Wöchentlich bei einer Woche als Fälligkeit: so oft pro Woche fällig ([done] = diese Woche schon erledigt).
+  final int times;
+  final int done;
+
+  /// Ob nach einmal Erledigen noch dieselbe Woche fällig ist (wie Recurrence.repeats_in_period).
+  bool repeatsIn(Period period) => unit == Granularity.week && period.granularity == Granularity.week && done + 1 < times;
+
   factory Recurrence.fromJson(Map<String, dynamic> json) {
     final unit = Granularity.values.byName(json['unit'] as String);
     final days = unit == Granularity.week ? (json['weekdays'] as List<dynamic>? ?? const []) : const [];
@@ -227,6 +234,8 @@ class Recurrence {
       unit,
       (json['interval'] as num?)?.toInt() ?? 1,
       ({for (final d in days) (d as num).toInt()}.toList()..sort()),
+      unit == Granularity.week ? ((json['times'] as num?)?.toInt() ?? 1).clamp(1, 50) : 1,
+      unit == Granularity.week ? ((json['done'] as num?)?.toInt() ?? 0).clamp(0, 50) : 0,
     );
   }
 
@@ -234,12 +243,16 @@ class Recurrence {
         'unit': unit.name,
         'interval': interval,
         if (weekdays.isNotEmpty) 'weekdays': weekdays,
+        if (times > 1) 'times': times,
+        if (times > 1) 'done': done,
       };
 
   /// Der nächste Zeitraum nach [period], der nicht schon vor [today] zu Ende war (wie Recurrence.next_period).
   /// „Jeder X-Block“ ([Granularity.custom]) nimmt den nächsten, den die Regel gefunden hat ([periods]).
-  Period nextPeriod(Period period, DateTime today, [List<CustomPeriod> periods = const []]) {
+  Period nextPeriod(Period period, DateTime today, [List<CustomPeriod> periods = const [], bool advance = false]) {
     final day0 = dateOnly(today);
+    // Eine Woche mit „times“ übrig bleibt dieselbe, außer die danach ist gefragt.
+    if (!advance && repeatsIn(period) && !period.end.isBefore(day0)) return period;
     if (unit == Granularity.custom) {
       final found = customUpcoming(periods, period.rule, today).where((p) => p.start.isAfter(period.start)).firstOrNull;
       if (found != null) return found;
@@ -461,7 +474,7 @@ class Task {
     final result = <Period>[];
     var period = due!;
     for (var steps = 0; steps < limit; steps++) {
-      final next = recurrence!.nextPeriod(period, today, periods);
+      final next = recurrence!.nextPeriod(period, today, periods, true);
       if (!next.start.isAfter(period.start) || next.start.isAfter(last)) break;
       if (!skipped.contains(isoDate(next.start))) result.add(next);
       period = next;
@@ -485,7 +498,7 @@ class Task {
       dues = [];
       var period = due!;
       while (dues.length < count) {
-        final next = recurrence!.nextPeriod(period, today, periods);
+        final next = recurrence!.nextPeriod(period, today, periods, true);
         if (!next.start.isAfter(period.start)) break;
         dues.add(next);
         period = next;

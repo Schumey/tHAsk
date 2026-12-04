@@ -49,6 +49,9 @@ RECURRENCE_SCHEMA = vol.Schema(
         vol.Optional("interval", default=1): vol.All(vol.Coerce(int), vol.Range(min=1)),
         # Only for weekly recurrences: 0 = Monday … 6 = Sunday.
         vol.Optional("weekdays"): [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))],
+        # Only for weekly recurrences of a week: due this many times a week; `done` = completed so far this week.
+        vol.Optional("times"): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
+        vol.Optional("done"): vol.All(vol.Coerce(int), vol.Range(min=0, max=50)),
     }
 )
 

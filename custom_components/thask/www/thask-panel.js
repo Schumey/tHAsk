@@ -19,7 +19,7 @@ const STRINGS = {
     next_week: "Nächste Woche", next_month: "Nächsten Monat", steps_of: "{0} von {1}",
     rec_day: "Täglich", rec_week: "Wöchentlich", rec_month: "Monatlich", rec_quarter: "Vierteljährlich",
     rec_year: "Jährlich", rec_every: "Alle {0} {1}", units_day: "Tage", units_week: "Wochen",
-    units_month: "Monate", units_quarter: "Quartale", units_year: "Jahre", close: "Schließen", on_weekdays: "An",
+    units_month: "Monate", units_quarter: "Quartale", units_year: "Jahre", close: "Schließen", on_weekdays: "An", times_a_week: "Mal pro Woche", times_progress: "{0} von {1} diese Woche erledigt",
     back: "Zurück", loading: "Lade …", not_loaded: "tHAsk ist nicht geladen. Ist die Integration eingerichtet?",
     kind_due: "Fällig", kind_time: "Uhrzeit", kind_recurrence: "Wiederholung", kind_priority: "Priorität",
     ignore: "Nicht erkennen", priority: "Priorität", priority_0: "Keine", priority_1: "Niedrig", priority_2: "Mittel", priority_3: "Hoch", complete: "Erledigt", week_short: "KW",
@@ -64,7 +64,7 @@ const STRINGS = {
     next_week: "Next week", next_month: "Next month", steps_of: "{0} of {1}",
     rec_day: "Daily", rec_week: "Weekly", rec_month: "Monthly", rec_quarter: "Quarterly", rec_year: "Yearly",
     rec_every: "Every {0} {1}", units_day: "days", units_week: "weeks", units_month: "months",
-    units_quarter: "quarters", units_year: "years", close: "Close", on_weekdays: "On", back: "Back", loading: "Loading …",
+    units_quarter: "quarters", units_year: "years", close: "Close", on_weekdays: "On", times_a_week: "times a week", times_progress: "{0} of {1} done this week", back: "Back", loading: "Loading …",
     not_loaded: "tHAsk is not loaded. Is the integration set up?",
     kind_due: "Due", kind_time: "Time", kind_recurrence: "Repeat", kind_priority: "Priority",
     ignore: "Don't detect", priority: "Priority", priority_0: "None", priority_1: "Low", priority_2: "Medium", priority_3: "High", complete: "Completed", week_short: "Week",
@@ -109,7 +109,7 @@ const STRINGS = {
     next_week: "Volgende week", next_month: "Volgende maand", steps_of: "{0} van {1}",
     rec_day: "Dagelijks", rec_week: "Wekelijks", rec_month: "Maandelijks", rec_quarter: "Elk kwartaal", rec_year: "Jaarlijks",
     rec_every: "Elke {0} {1}", units_day: "dagen", units_week: "weken", units_month: "maanden",
-    units_quarter: "kwartalen", units_year: "jaren", close: "Sluiten", on_weekdays: "Op", back: "Terug", loading: "Laden …",
+    units_quarter: "kwartalen", units_year: "jaren", close: "Sluiten", on_weekdays: "Op", times_a_week: "keer per week", times_progress: "{0} van {1} deze week gedaan", back: "Terug", loading: "Laden …",
     not_loaded: "tHAsk is niet geladen. Is de integratie ingesteld?",
     kind_due: "Te doen", kind_time: "Tijd", kind_recurrence: "Herhalen", kind_priority: "Prioriteit",
     ignore: "Niet herkennen", priority: "Prioriteit", priority_0: "Geen", priority_1: "Laag", priority_2: "Gemiddeld", priority_3: "Hoog", complete: "Voltooid", week_short: "Week",
@@ -154,7 +154,7 @@ const STRINGS = {
     next_week: "La semaine prochaine", next_month: "Le mois prochain", steps_of: "{0} sur {1}",
     rec_day: "Tous les jours", rec_week: "Toutes les semaines", rec_month: "Tous les mois", rec_quarter: "Tous les trimestres", rec_year: "Tous les ans",
     rec_every: "Tous les {0} {1}", units_day: "jours", units_week: "semaines", units_month: "mois",
-    units_quarter: "trimestres", units_year: "ans", close: "Fermer", on_weekdays: "Le", back: "Retour", loading: "Chargement …",
+    units_quarter: "trimestres", units_year: "ans", close: "Fermer", on_weekdays: "Le", times_a_week: "fois par semaine", times_progress: "{0} sur {1} faites cette semaine", back: "Retour", loading: "Chargement …",
     not_loaded: "tHAsk n'est pas chargé. L'intégration est-elle configurée ?",
     kind_due: "Échéance", kind_time: "Heure", kind_recurrence: "Répéter", kind_priority: "Priorité",
     ignore: "Ne pas reconnaître", priority: "Priorité", priority_0: "Aucune", priority_1: "Basse", priority_2: "Moyenne", priority_3: "Haute", complete: "Terminée", week_short: "Sem.",
@@ -199,7 +199,7 @@ const STRINGS = {
     next_week: "La próxima semana", next_month: "El próximo mes", steps_of: "{0} de {1}",
     rec_day: "Diariamente", rec_week: "Semanalmente", rec_month: "Mensualmente", rec_quarter: "Trimestralmente", rec_year: "Anualmente",
     rec_every: "Cada {0} {1}", units_day: "días", units_week: "semanas", units_month: "meses",
-    units_quarter: "trimestres", units_year: "años", close: "Cerrar", on_weekdays: "Los", back: "Atrás", loading: "Cargando …",
+    units_quarter: "trimestres", units_year: "años", close: "Cerrar", on_weekdays: "Los", times_a_week: "veces por semana", times_progress: "{0} de {1} hechas esta semana", back: "Atrás", loading: "Cargando …",
     not_loaded: "tHAsk no está cargado. ¿Está configurada la integración?",
     kind_due: "Vencimiento", kind_time: "Hora", kind_recurrence: "Repetir", kind_priority: "Prioridad",
     ignore: "No reconocer", priority: "Prioridad", priority_0: "Ninguna", priority_1: "Baja", priority_2: "Media", priority_3: "Alta", complete: "Completada", week_short: "Sem.",
@@ -953,7 +953,8 @@ class ThaskPanel extends HTMLElement {
       ? this.t("rec_every", recurrence.interval, this.t(`units_${recurrence.unit}`))
       : this.t(`rec_${recurrence.unit}`);
     const days = recurrence.unit === "week" ? recurrence.weekdays || [] : [];
-    return days.length ? `${label}: ${days.map((d) => WEEKDAYS_SHORT[this._lang][d]).join(", ")}` : label;
+    const text = days.length ? `${label}: ${days.map((d) => WEEKDAYS_SHORT[this._lang][d]).join(", ")}` : label;
+    return recurrence.unit === "week" && recurrence.times > 1 ? `${text}, ${recurrence.times}× ${this.t("times_a_week")}` : text;
   }
 
   // Weekdays of a weekly recurrence; without a list it is the weekday of the due day.
@@ -1071,6 +1072,10 @@ class ThaskPanel extends HTMLElement {
         ${task.recurrence?.unit === "week" ? `
           <div class="row weekdays"><span class="muted">${esc(this.t("on_weekdays"))}</span>
             <div class="segmented">${WEEKDAYS_SHORT[lang].map((name, d) => `<button class="${this._recurrenceDays(task).includes(d) ? "on" : ""}" data-action="recurrence-weekday" data-weekday="${d}">${esc(name)}</button>`).join("")}</div>
+          </div>` : ""}
+        ${task.recurrence?.unit === "week" && granularity === "week" ? `
+          <div class="row"><input type="number" min="1" max="50" class="field number" data-field="recurrence-times" value="${task.recurrence.times || 1}">
+            <span class="muted">${esc(this.t("times_a_week"))}${task.recurrence.times > 1 ? ` · ${esc(this.t("times_progress", task.recurrence.done || 0, task.recurrence.times))}` : ""}</span>
           </div>` : ""}
       </div>
       ${this._renderOccurrences(task)}
@@ -2122,6 +2127,9 @@ class ThaskPanel extends HTMLElement {
         break;
       case "recurrence-interval":
         if (Number(value) >= 1) this._updateTask(task, { recurrence: { ...task.recurrence, interval: Number(value) } });
+        break;
+      case "recurrence-times":
+        if (Number(value) >= 1) this._updateTask(task, { recurrence: { ...task.recurrence, times: Number(value), done: 0 } });
         break;
       case "list":
         this._updateTask(task, { list_id: value });

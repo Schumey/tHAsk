@@ -35,7 +35,8 @@ String _recurrenceLabel(Recurrence r) {
     _ when r.interval == 1 => tr('rec_${r.unit.name}'),
     _ => _everyText(r),
   };
-  return r.weekdays.isEmpty ? label : '$label: ${[for (final d in r.weekdays) _weekdayNames[d]].join(', ')}';
+  final text = r.weekdays.isEmpty ? label : '$label: ${[for (final d in r.weekdays) _weekdayNames[d]].join(', ')}';
+  return r.unit == Granularity.week && r.times > 1 ? '$text, ${tr('times_a_week', [r.times])}' : text;
 }
 
 /// Wochentag eines Datums, 0 = Montag.
@@ -346,6 +347,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       builder: (_) => _RecurrenceDialog(
         initial: task.recurrence,
         dueDay: dueDay,
+        dueIsWeek: task.due?.granularity == Granularity.week,
         // „Jeder X-Block“ gibt es nur für Aufgaben, die in einem eigenen Zeitraum fällig sind.
         customName: task.due?.granularity == Granularity.custom ? task.due!.name : null,
       ),
@@ -670,10 +672,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 }
 
 class _RecurrenceDialog extends StatefulWidget {
-  const _RecurrenceDialog({this.initial, this.dueDay, this.customName});
+  const _RecurrenceDialog({this.initial, this.dueDay, this.dueIsWeek = false, this.customName});
 
   final Recurrence? initial;
   final DateTime? dueDay;
+
+  /// Fällig in einer Woche: dann lässt sich festlegen, wie oft pro Woche.
+  final bool dueIsWeek;
 
   /// Name des eigenen Zeitraums, in dem die Aufgabe fällig ist: bietet „Jeder X-Block“ an.
   final String? customName;
@@ -684,6 +689,7 @@ class _RecurrenceDialog extends StatefulWidget {
 
 class _RecurrenceDialogState extends State<_RecurrenceDialog> {
   late int _interval = widget.initial?.interval ?? 1;
+  late int _times = widget.initial?.times ?? 1;
   late Granularity _unit = widget.initial?.unit ?? (widget.customName != null ? Granularity.custom : Granularity.week);
 
   bool get _custom => _unit == Granularity.custom;
@@ -700,7 +706,9 @@ class _RecurrenceDialogState extends State<_RecurrenceDialog> {
   Recurrence get _result => Recurrence(
         _unit,
         _custom ? 1 : _interval,
-        _unit == Granularity.week && _weekdays.isNotEmpty ? (_weekdays.toList()..sort()) : const [],
+        _unit == Granularity.week && !widget.dueIsWeek && _weekdays.isNotEmpty ? (_weekdays.toList()..sort()) : const [],
+        _unit == Granularity.week && widget.dueIsWeek ? _times : 1,
+        _times == widget.initial?.times ? widget.initial?.done ?? 0 : 0,
       );
 
   @override
@@ -736,7 +744,19 @@ class _RecurrenceDialogState extends State<_RecurrenceDialog> {
               ),
             ],
           ),
-          if (_unit == Granularity.week) ...[
+          if (_unit == Granularity.week && widget.dueIsWeek)
+            Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.remove),
+                  onPressed: _times > 1 ? () => setState(() => _times--) : null,
+                ),
+                Text('$_times'),
+                IconButton(icon: const Icon(Icons.add), onPressed: _times < 50 ? () => setState(() => _times++) : null),
+                Expanded(child: Text(tr('times_a_week_unit'))),
+              ],
+            )
+          else if (_unit == Granularity.week) ...[
             const SizedBox(height: 8),
             Text(tr('on_days')),
             const SizedBox(height: 4),
@@ -770,7 +790,7 @@ class _RecurrenceDialogState extends State<_RecurrenceDialog> {
           onPressed: () => Navigator.pop(context, _result),
           child: Text(_custom
               ? _unitName(_unit)
-              : _unit == Granularity.week && _weekdays.length > 1
+              : _unit == Granularity.week && (_weekdays.length > 1 || (widget.dueIsWeek && _times > 1))
                   ? _recurrenceLabel(_result)
                   : tr('every_many', [_interval, _interval == 1 ? one : many])),
         ),

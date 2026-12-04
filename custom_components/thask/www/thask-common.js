@@ -261,9 +261,16 @@ export function splitDone(tasks) {
 
 // ---- Recurrence (same rules as Recurrence in core/models.py) ---------------------------------
 
+// Whether completing a task once more leaves it due in the same week (weekly, "times" a week, some still to go).
+export function repeatsInPeriod(recurrence, period) {
+  return recurrence.unit === "week" && period.granularity === "week" && (recurrence.done || 0) + 1 < (recurrence.times || 1);
+}
+
 // The next period after `period` that has not already ended before today. `periods`: the custom periods of the
 // snapshot, for "every X block".
-export function nextPeriod(recurrence, period, today, periods = []) {
+export function nextPeriod(recurrence, period, today, periods = [], advance = false) {
+  // A week with "times" left stays the same period (unless the one after it is asked for).
+  if (!advance && repeatsInPeriod(recurrence, period) && periodEndOf(period) >= today) return period;
   if (recurrence.unit === "custom") {
     const found = period.rule && customUpcoming(periods, period.rule, today).find((p) => p.start > period.start);
     if (found) return found;
@@ -307,7 +314,7 @@ export function projectedPeriods(task, until, today, customPeriods = [], limit =
   const periods = [];
   let period = task.due;
   for (let steps = 0; steps < limit; steps++) {
-    const next = nextPeriod(task.recurrence, period, today, customPeriods);
+    const next = nextPeriod(task.recurrence, period, today, customPeriods, true);
     if (next.start <= period.start || next.start > last) break;
     if (!skipped.includes(next.start)) periods.push(next);
     period = next;
@@ -326,7 +333,7 @@ export function comingOccurrences(task, tasks, count, today, customPeriods = [])
     dues = [];
     let period = task.due;
     while (dues.length < count) {
-      const next = nextPeriod(task.recurrence, period, today, customPeriods);
+      const next = nextPeriod(task.recurrence, period, today, customPeriods, true);
       if (next.start <= period.start) break;
       dues.push(next);
       period = next;
